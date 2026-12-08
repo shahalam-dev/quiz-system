@@ -1,0 +1,165 @@
+:root {
+	--bg: #f6f8fa;
+	--surface: #ffffff;
+	--surface-subtle: #f1f5f9;
+	--border: #d8dee6;
+	--text: #0f172a;
+	--text-muted: #475569;
+	--primary: #2563eb;
+	--primary-hover: #1d4ed8;
+	--danger: #dc2626;
+	--danger-bg: #fef2f2;
+	--danger-border: #fecaca;
+	--success: #15803d;
+	--success-bg: #f0fdf4;
+	--success-border: #bbf7d0;
+	--code-bg: #0f172a;
+	--code-text: #e2e8f0;
+	--radius: 10px;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	font-family:
+		ui-sans-serif,
+		system-ui,
+		-apple-system,
+		BlinkMacSystemFont,
+		'Segoe UI',
+		Roboto,
+		sans-serif;
+	background: var(--bg);
+	color: var(--text);
+	line-height: 1.5;
+}
+
+a {
+	color: var(--primary);
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+.container {
+	max-width: 1040px;
+	margin: 0 auto;
+	padding: 2rem 1.25rem 4rem;
+}
+
+.topbar {
+	background: var(--surface);
+	border-bottom: 1px solid var(--border);
+}
+
+.topbar-inner {
+	max-width: 1040px;
+	margin: 0 auto;
+	padding: 0.9rem 1.25rem;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+}
+
+.brand {
+	font-weight: 700;
+	font-size: 1.05rem;
+	color: var(--text);
+}
+
+.card {
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	padding: 1.25rem;
+}
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+	padding: 0.55rem 1rem;
+	border-radius: 8px;
+	border: 1px solid transparent;
+	font-size: 0.92rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-primary {
+	background: var(--primary);
+	color: #fff;
+}
+
+.btn-primary:hover {
+	background: var(--primary-hover);
+	text-decoration: none;
+}
+
+.btn-secondary {
+	background: var(--surface);
+	border-color: var(--border);
+	color: var(--text);
+}
+
+.btn-secondary:hover {
+	background: var(--surface-subtle);
+}
+
+.btn-danger {
+	background: var(--surface);
+	border-color: var(--danger-border);
+	color: var(--danger);
+}
+
+.btn-danger:hover {
+	background: var(--danger-bg);
+}
+
+.alert {
+	padding: 0.85rem 1rem;
+	border-radius: 8px;
+	border: 1px solid;
+	margin-bottom: 1rem;
+	font-size: 0.92rem;
+}
+
+.alert-error {
+	background: var(--danger-bg);
+	border-color: var(--danger-border);
+	color: var(--danger);
+}
+
+.alert-success {
+	background: var(--success-bg);
+	border-color: var(--success-border);
+	color: var(--success);
+}
+
+.badge {
+	display: inline-block;
+	padding: 0.15rem 0.55rem;
+	border-radius: 999px;
+	font-size: 0.78rem;
+	font-weight: 600;
+	background: var(--surface-subtle);
+	color: var(--text-muted);
+}
+
+.badge-success {
+	background: var(--success-bg);
+	color: var(--success);
+}
+
+.badge-error {
+	background: var(--danger-bg);
+	color: var(--danger);
+}

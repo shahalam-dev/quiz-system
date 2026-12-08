@@ -1,4 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
+import { ProctoringTelemetrySchema } from '$lib/schemas/proctoring';
 import {
 	getPublicQuizById,
 	gradeQuizSubmission,
@@ -52,7 +53,24 @@ export const actions: Actions = {
 			}
 		}
 
-		const gradeResult = gradeQuizSubmission(quizId, submitted);
+		const rawTelemetryField = formData.get('proctoringTelemetry');
+		let parsedTelemetry: unknown = undefined;
+		if (typeof rawTelemetryField === 'string' && rawTelemetryField.trim().length > 0) {
+			let rawJson: unknown;
+			try {
+				rawJson = JSON.parse(rawTelemetryField);
+			} catch {
+				return fail(400, { error: 'Invalid proctoring telemetry JSON' });
+			}
+
+			const validated = ProctoringTelemetrySchema.safeParse(rawJson);
+			if (!validated.success) {
+				return fail(400, { error: 'Invalid proctoring telemetry payload' });
+			}
+			parsedTelemetry = validated.data;
+		}
+
+		const gradeResult = gradeQuizSubmission(quizId, submitted, undefined, parsedTelemetry);
 		if (!gradeResult) {
 			return fail(404, { error: 'Quiz not found' });
 		}

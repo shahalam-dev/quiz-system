@@ -43,10 +43,11 @@ test('settings gear modal: set profile, load/import quiz, take quiz, and delete'
 	await dialog.getByRole('button', { name: 'Import Quiz' }).click();
 	await expect(dialog.getByText('Quiz imported successfully!')).toBeVisible();
 
-	// 5. Follow link to take quiz
+	// 5. Follow link to take quiz and start in fullscreen
 	await dialog.getByRole('link', { name: /Take quiz now/ }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'Svelte 5 & TypeScript Fundamentals' })).toBeVisible();
+	await page.getByRole('button', { name: 'Start Quiz in Fullscreen' }).click();
 
 	// 6. Answer multiple_select and code_gap questions
 	await page.getByLabel('$state', { exact: true }).check();

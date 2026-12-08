@@ -107,4 +107,70 @@ describe('quizService (SQLite + Drizzle)', () => {
 		expect(deleteQuiz(id, db)).toBe(true);
 		expect(listQuizzes(db)).toHaveLength(0);
 	});
+
+	it('persists proctoring telemetry with graded attempts and exposes counts in recentAttempts', () => {
+		const { id } = importQuiz(samplePayload, db);
+		const detail = getPublicQuizById(id, db)!;
+		const msId = detail.questions[0].id;
+
+		const grade = gradeQuizSubmission(
+			id,
+			{
+				multipleSelect: {
+					[msId]: ['+page.server.ts', 'src/lib/server/db.ts']
+				}
+			},
+			db,
+			{
+				initialMultiScreenStatus: 'single',
+				latestMultiScreenStatus: 'single',
+				tabSwitchCount: 2,
+				windowBlurCount: 1,
+				fullscreenExitCount: 1,
+				events: [
+					{ type: 'tab_switch', timestamp: 1700000001000 },
+					{ type: 'window_blur', timestamp: 1700000002000 },
+					{ type: 'fullscreen_exit', timestamp: 1700000003000 },
+					{ type: 'tab_switch', timestamp: 1700000004000 }
+				]
+			}
+		);
+
+		expect(grade).not.toBeNull();
+		expect(grade!.proctoringSummary).toMatchObject({
+			multiScreenStatus: 'single',
+			tabSwitchCount: 2,
+			windowBlurCount: 1,
+			fullscreenExitCount: 1
+		});
+		expect(grade!.proctoringSummary.events).toHaveLength(4);
+
+		const refreshed = getPublicQuizById(id, db)!;
+		expect(refreshed.recentAttempts[0]).toMatchObject({
+			multiScreenStatus: 'single',
+			tabSwitchCount: 2,
+			windowBlurCount: 1,
+			fullscreenExitCount: 1
+		});
+	});
+
+	it('persists terminationReason for attempts auto-submitted on tab switch', () => {
+		const { id } = importQuiz(samplePayload, db);
+
+		const grade = gradeQuizSubmission(id, {}, db, {
+			initialMultiScreenStatus: 'single',
+			latestMultiScreenStatus: 'single',
+			tabSwitchCount: 1,
+			windowBlurCount: 0,
+			fullscreenExitCount: 0,
+			events: [{ type: 'tab_switch', timestamp: 1700000001000 }],
+			terminationReason: 'tab_switch'
+		});
+
+		expect(grade!.proctoringSummary.terminationReason).toBe('tab_switch');
+		expect(getPublicQuizById(id, db)!.recentAttempts[0].terminationReason).toBe('tab_switch');
+
+		const normal = gradeQuizSubmission(id, {}, db);
+		expect(normal!.proctoringSummary.terminationReason).toBeNull();
+	});
 });

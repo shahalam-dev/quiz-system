@@ -1,4 +1,5 @@
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import type { ProctoringEvent } from '$lib/schemas/proctoring';
 import type { QuestionPayload } from '$lib/schemas/quiz';
 
 export const quizzes = sqliteTable('quizzes', {
@@ -27,6 +28,16 @@ export const attempts = sqliteTable('attempts', {
 		.references(() => quizzes.id, { onDelete: 'cascade' }),
 	score: integer('score').notNull(),
 	totalQuestions: integer('total_questions').notNull(),
+	multiScreenStatus: text('multi_screen_status', {
+		enum: ['single', 'multi', 'unknown']
+	})
+		.notNull()
+		.default('unknown'),
+	fullscreenExitCount: integer('fullscreen_exit_count').notNull().default(0),
+	tabSwitchCount: integer('tab_switch_count').notNull().default(0),
+	windowBlurCount: integer('window_blur_count').notNull().default(0),
+	proctoringEvents: text('proctoring_events', { mode: 'json' }).$type<ProctoringEvent[]>(),
+	terminationReason: text('termination_reason', { enum: ['tab_switch'] }),
 	submittedAt: integer('submitted_at', { mode: 'timestamp_ms' })
 		.notNull()
 		.$defaultFn(() => new Date())

@@ -1,4 +1,10 @@
 import { asc, desc, eq } from 'drizzle-orm';
+import {
+	ProctoringTelemetrySchema,
+	type MultiScreenStatus,
+	type ProctoringEvent,
+	type TerminationReason
+} from '$lib/schemas/proctoring';
 import { QuizImportSchema, type QuestionPayload } from '$lib/schemas/quiz';
 import { parseCodeTemplate, type CodeTemplateSegment } from '$lib/utils/gapParser';
 import { getDb, type AppDatabase } from './db';
@@ -31,6 +37,15 @@ export type PublicQuestion =
 			gapCount: number;
 	  };
 
+export interface ProctoringSummary {
+	multiScreenStatus: MultiScreenStatus;
+	fullscreenExitCount: number;
+	tabSwitchCount: number;
+	windowBlurCount: number;
+	events: ProctoringEvent[];
+	terminationReason: TerminationReason | null;
+}
+
 export interface PublicQuizDetail {
 	id: number;
 	title: string;
@@ -41,6 +56,11 @@ export interface PublicQuizDetail {
 		id: number;
 		score: number;
 		totalQuestions: number;
+		multiScreenStatus: MultiScreenStatus;
+		fullscreenExitCount: number;
+		tabSwitchCount: number;
+		windowBlurCount: number;
+		terminationReason: TerminationReason | null;
 		submittedAt: Date;
 	}>;
 }
@@ -66,6 +86,7 @@ export interface QuizGradeResult {
 	score: number;
 	totalQuestions: number;
 	results: GradedQuestionResult[];
+	proctoringSummary: ProctoringSummary;
 }
 
 /**
@@ -160,6 +181,11 @@ export function getPublicQuizById(
 			id: attempts.id,
 			score: attempts.score,
 			totalQuestions: attempts.totalQuestions,
+			multiScreenStatus: attempts.multiScreenStatus,
+			fullscreenExitCount: attempts.fullscreenExitCount,
+			tabSwitchCount: attempts.tabSwitchCount,
+			windowBlurCount: attempts.windowBlurCount,
+			terminationReason: attempts.terminationReason,
 			submittedAt: attempts.submittedAt
 		})
 		.from(attempts)
@@ -218,13 +244,19 @@ function setsEqual(a: string[], b: string[]): boolean {
 }
 
 /**
- * Grades a quiz submission against stored answers and records the attempt via Drizzle.
+ * Grades a quiz submission against stored answers and records the attempt + proctoring telemetry via Drizzle.
  */
 export function gradeQuizSubmission(
 	quizId: number,
 	submitted: SubmittedAnswerMap,
-	db: AppDatabase = getDb()
+	db: AppDatabase = getDb(),
+	rawTelemetry?: unknown
 ): QuizGradeResult | null {
+	const parsedTelemetry =
+		rawTelemetry !== undefined && rawTelemetry !== null
+			? ProctoringTelemetrySchema.parse(rawTelemetry)
+			: null;
+
 	const quiz = db.select({ id: quizzes.id }).from(quizzes).where(eq(quizzes.id, quizId)).get();
 	if (!quiz) return null;
 
@@ -268,13 +300,28 @@ export function gradeQuizSubmission(
 		};
 	});
 
+	const proctoringSummary: ProctoringSummary = {
+		multiScreenStatus: parsedTelemetry?.latestMultiScreenStatus ?? 'unknown',
+		fullscreenExitCount: parsedTelemetry?.fullscreenExitCount ?? 0,
+		tabSwitchCount: parsedTelemetry?.tabSwitchCount ?? 0,
+		windowBlurCount: parsedTelemetry?.windowBlurCount ?? 0,
+		events: parsedTelemetry?.events ?? [],
+		terminationReason: parsedTelemetry?.terminationReason ?? null
+	};
+
 	const totalQuestions = questionRows.length;
 	const insertedAttempt = db
 		.insert(attempts)
 		.values({
 			quizId,
 			score,
-			totalQuestions
+			totalQuestions,
+			multiScreenStatus: proctoringSummary.multiScreenStatus,
+			fullscreenExitCount: proctoringSummary.fullscreenExitCount,
+			tabSwitchCount: proctoringSummary.tabSwitchCount,
+			windowBlurCount: proctoringSummary.windowBlurCount,
+			proctoringEvents: proctoringSummary.events,
+			terminationReason: proctoringSummary.terminationReason
 		})
 		.returning({ id: attempts.id })
 		.get();
@@ -283,6 +330,7 @@ export function gradeQuizSubmission(
 		attemptId: insertedAttempt.id,
 		score,
 		totalQuestions,
-		results
+		results,
+		proctoringSummary
 	};
 }
